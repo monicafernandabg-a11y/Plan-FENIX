@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fénix Elite App</title>
+    <!-- Tailwind CSS para diseño limpio -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --rosa-pastel: #FFF0F5;
+            --rosa-medio: #FFB6C1;
+            --guinda: #800020;
+            --guinda-oscuro: #4A0012;
+        }
+        body {
+            background-color: var(--rosa-pastel);
+            font-family: 'Segoe UI', Roboto, sans-serif;
+        }
+        .text-guinda { color: var(--guinda); }
+        .bg-guinda { background-color: var(--guinda); }
+        .bg-guinda:hover { background-color: var(--guinda-oscuro); }
+        .border-guinda { border-color: var(--guinda); }
+        .bg-rosa-clear { background-color: #FFF5F7; }
+    </style>
+</head>
+<body class="pb-28">
+
+    <!-- HEADER -->
+    <header class="bg-guinda text-white text-center py-5 shadow-md sticky top-0 z-50">
+        <h1 class="text-xl font-bold tracking-wide flex justify-center items-center gap-2">
+            <i data-lucide="flame" class="text-pink-300 w-5 h-5"></i> FÉNIX ATHLETE APP
+        </h1>
+        <p class="text-[11px] text-pink-200 mt-0.5">Nivel B Avanzado • Guía Total de Dieta y Entrenamientos</p>
+    </header>
+
+    <!-- CONTENEDOR PRINCIPAL -->
+    <main class="max-w-md mx-auto p-4 space-y-5">
+
+        <!-- METRICAS DE AVANCE -->
+        <section class="bg-white rounded-2xl p-4 shadow-sm border border-pink-100">
+            <h2 class="text-sm font-bold text-guinda mb-2.5 flex items-center gap-1.5">
+                <i data-lucide="trending-up" class="w-4 h-4"></i> Mi Progreso de Julio
+            </h2>
+            <div class="grid grid-cols-2 gap-3 text-center">
+                <div class="bg-rosa-clear p-2.5 rounded-xl border border-pink-100">
+                    <span class="text-[10px] text-gray-500 block">Rutinas Logradas</span>
+                    <span id="rutinas-porcentaje" class="text-xl font-black text-guinda">0%</span>
+                </div>
+                <div class="bg-rosa-clear p-2.5 rounded-xl border border-pink-100">
+                    <span class="text-[10px] text-gray-500 block">Dieta Cumplida</span>
+                    <span id="dieta-porcentaje" class="text-xl font-black text-guinda">0%</span>
+                </div>
+            </div>
+            <div class="w-full bg-pink-100 h-2.5 rounded-full mt-3 overflow-hidden">
+                <div id="barra-progreso" class="bg-guinda h-full w-0 transition-all duration-500"></div>
+            </div>
+        </section>
+
+        <!-- SELECTOR DE SEMANA -->
+        <section class="space-y-3">
+            <div class="flex justify-between items-center">
+                <h2 class="text-sm font-bold text-guinda flex items-center gap-1.5">
+                    <i data-lucide="calendar" class="w-4 h-4"></i> Calendario Diario
+                </h2>
+                <select id="semana-selector" onchange="cambiarSemana()" class="bg-white border border-pink-300 text-guinda rounded-lg p-1 text-xs font-bold focus:outline-none shadow-sm">
+                    <option value="s1">Semana 1 (Jul 6 - 12)</option>
+                    <option value="s2">Semana 2 (Jul 13 - 19)</option>
+                    <option value="s3">Semana 3 (Jul 20 - 26)</option>
+                    <option value="s4">Semana 4 (Jul 27 - 31)</option>
+                </select>
+            </div>
+
+            <!-- CONTENEDOR DINÁMICO DE DÍAS -->
+            <div id="dias-container" class="space-y-4"></div>
+        </section>
+
+    </main>
+
+    <!-- CONTROLES INFERIORES -->
+    <div class="fixed bottom-0 left-0 right-0 bg-white border-t border-pink-100 py-3 shadow-lg flex justify-around items-center max-w-md mx-auto z-50 px-4">
+        <button onclick="guardarProgreso()" class="bg-guinda text-white font-bold py-2.5 px-10 rounded-full shadow-md flex items-center gap-2 text-xs tracking-wide transform active:scale-95 transition-transform w-full justify-center">
+            <i data-lucide="save" class="w-4 h-4"></i> GUARDAR MI DÍA
+        </button>
+        <button onclick="resetearProgreso()" class="text-[10px] text-gray-400 underline ml-2 whitespace-nowrap">
+            Borrar Todo
+        </button>
+    </div>
+
+    <!-- SCRIPT CON DATOS EXÁCTOS DEL PDF E IMÁGENES -->
+    <script>
+        // Bloques repetitivos de dieta detallada para evitar redundancia de texto
+        const dietaEstandar = `
+            <div class="space-y-1.5 text-gray-700">
+                <p><strong>🍳 Comida 1 (Sándwich):</strong> 1 huevo entero + 120g claras, 2 rebanadas pan integral, spray, 30g lechuga + 50g jitomate.</p>
+                <p><strong>🥩 Comida 2 (Fajitas):</strong> 95g arrachera cruda, 130g arroz blanco cocido, spray, 80g pimiento morrón + 60g cebolla.</p>
+                <p><strong>🍗 Comida 3 (Pollo/Camote):</strong> 120g pechuga cruda, 140g camote cocido, 45g aguacate, 80g ejotes + 60g espinacas.</p>
+                <p><strong>🍼 Snack 1 (Media Mañana):</strong> 150g yogurt griego natural + 20g proteína en polvo + 5g cacao en polvo.</p>
+                <p><strong>🥜 Snack 2 (6:00 PM):</strong> 2 galletas de arroz + 15g crema de cacahuate natural + 15g proteína en polvo.</p>
+            </div>
+        `;
+
+        const activacionPierna = `<p class="text-red-700 font-semibold italic border-l-2 border-red-500 pl-1 mb-2">🔥 Activación Liga: Caminata lat. (20 pasos x2) | Puente glúteo (20 reps x2) | Sentadilla profunda lenta (10 reps x2)</p>`;
+
+        const rutinaDia1 = `
+            ${activacionPierna}
+            <ul class="list-disc pl-4 space-y-1">
+                <li><strong>Sentadilla libre (apertura hombros):</strong> 4 sets x 12 reps (Tempo 4-1-1 / pausa 2s abajo)</li>
+                <li><strong>Hip thrust con banda en rodillas:</strong> 4 sets x 15 reps (Pausa 3s arriba / dropset final)</li>
+                <li><strong>Desplante atrás con doble pulso:</strong> 4 sets x 12 reps/lado (Doble pulso / 4s de bajada)</li>
+                <li><strong>Abductores en máquina:</strong> 4 sets x 15 reps (1.5 reps / isometría 15s final)</li>
+                <li><strong>Extensión de cuádriceps en máquina:</strong> 4 sets x 15 reps (Dropset últimas 2 series)</li>
+                <li><strong>Costurera para pantorrillas:</strong> 4 sets x 20 reps (Pausa 2s arriba rango completo)</li>
+            </ul>
+        `;
+
+        const rutinaDia2 = `
+            <ul class="list-disc pl-4 space-y-1">
+                <li><strong>Elevaciones laterales con mancuerna:</strong> 4 sets x 15 reps (Tempo lento / dropset final)</li>
+                <li><strong>Press militar:</strong> 4 sets x 10 reps (Tempo 3-0-1 / sin bloquear codos)</li>
+                <li><strong>Face pull en cable:</strong> 4 sets x 15 reps (Pausa 2s apriete escapular)</li>
+                <li><strong>Fondos para tríceps:</strong> 4 sets x 12 reps (4s de bajada rango completo)</li>
+                <li><strong>Jalón para tríceps en polea:</strong> 4 sets x 15 reps (Rest-pause en la última serie)</li>
+                <li><strong>Plancha sostenida:</strong> 4 sets x 45 seg (Con toque de hombros alternado)</li>
+                <li><strong>Elevación de piernas acostada:</strong> 4 sets x 15 reps (Lento sin tocar el piso)</li>
+            </ul>
+        `;
+
+        const rutinaDia3 = `
+            ${activacionPierna}
+            <ul class="list-disc pl-4 space-y-1">
+                <li><strong>Abductores en máquina:</strong> 4 sets x 15 reps (Pausa 2s / 1.5 reps)</li>
+                <li><strong>Hip thrust unilateral:</strong> 4 sets x 12 reps/lado (Pausa 3s arriba)</li>
+                <li><strong>Patada cruzada en cables:</strong> 4 sets x 15 reps/lado (Tempo lento / apriete máximo)</li>
+                <li><strong>Desplante búlgaro:</strong> 4 sets x 12 reps/lado (4s de bajada / salto última serie)</li>
+                <li><strong>Peso muerto sumo con mancuerna:</strong> 4 sets x 12 reps (Pausa 2s a media altura)</li>
+            </ul>
+        `;
+
+        const rutinaDia4 = `
+            <ul class="list-disc pl-4 space-y-1">
+                <li><strong>Jalón al pecho con barra larga:</strong> 4 sets x 12 reps (Pausa 2s contracción)</li>
+                <li><strong>Remo unilateral con mancuerna:</strong> 4 sets x 12 reps/lado (Tempo 3-1-1 / apriete dorsal)</li>
+                <li><strong>Dominadas asistidas:</strong> 4 sets x 10 reps (4s bajada / menos asistencia)</li>
+                <li><strong>Curl de biceps con mancuernas:</strong> 4 sets x 12 reps (Supinación marcada / dropset final)</li>
+                <li><strong>Curl de biceps con barra corta en cable:</strong> 4 sets x 21 reps (Método 21s: 7 bajas, 7 altas, 7 completas)</li>
+                <li><strong>Plancha sostenida:</strong> 4 sets x 45 seg (Con toque de hombros)</li>
+                <li><strong>Crunch twist con peso:</strong> 4 sets x 20 reps (Pausa 1s en cada lado)</li>
+            </ul>
+        `;
+
+        const rutinaDia5 = `
+            ${activacionPierna}
+            <ul class="list-disc pl-4 space-y-1">
+                <li><strong>Peso muerto rumano:</strong> 4 sets x 10 reps (Tempo 4-0-1 / estiramiento controlado)</li>
+                <li><strong>Curl femoral acostado en máquina:</strong> 4 sets x 12 reps (Dropset / isometría 15s final)</li>
+                <li><strong>Hip thrust:</strong> 4 sets x 15 reps (Pausa 3s / última serie al fallo)</li>
+                <li><strong>Desplantes largos caminando:</strong> 4 sets x 12 reps/lado (Mancuernas pesadas)</li>
+                <li><strong>Sentadilla sumo:</strong> 4 sets x 15 reps (Pausa 2s abajo / pulso)</li>
+                <li><strong>Costurera para pantorrillas:</strong> 4 sets x 20 reps (1.5 reps / pausa 2s)</li>
+            </ul>
+        `;
+
+        const circuitoFuncional = `
+            <p class="font-semibold text-pink-700">⏱️ Calentamiento (10 min) + Circuito 3 rondas (mínimo descanso):</p>
+            <ul class="list-disc pl-4 space-y-0.5">
+                <li>Jumping jacks (Ritmo explosivo) - 40 reps</li>
+                <li>Sentadilla con salto con liga (Aterrizaje controlado) - 15 reps</li>
+                <li>Desplantes saltando alternados - 20 reps</li>
+                <li>Push-ups completas (Pecho al piso) - 12 reps</li>
+                <li>Climbers (Rápido, core firme) - 45 seg</li>
+                <li>Plancha con toque de hombros - 45 seg</li>
+            </ul>
+            <p class="mt-1 font-bold text-red-800">🔥 FINISHER: 60 seg de burpees al máximo.</p>
+        `;
+
+        // BASE DE DATOS ESTRUCTURADA REAJUSTADA
+        const baseDeDatos = {
+            s1: [
+                { fecha: "Lunes 6 de Julio", notaCardio: "☀️ 7:00 AM en ayunas: Cardio Dance", gymTitulo: "Día 1: Cuádriceps, Glúteos y Pantorrillas", gymDetalle: rutinaDia1, dietaDetalle: dietaEstandar },
+                { fecha: "Martes 7 de Julio", notaCardio: "🚫 Sin Cardio de alta intensidad hoy", gymTitulo: "🧘‍♀️ Descanso Activo: Estiramiento, Yoga o Pilates", gymDetalle: "<p>Dedica 30-45 minutos a mejorar flexibilidad y rango articular post-pierna.</p>", dietaDetalle: dietaEstandar },
+                { fecha: "Miércoles 8 de Julio", notaCardio: "🏃‍♀️ 40 Minutos de Cardio Post-Entrenamiento", gymTitulo: "Día 3: Glúteos, Abductores y Femorales", gymDetalle: rutinaDia3, dietaDetalle: dietaEstandar },
+                { fecha: "Jueves 9 de Julio", notaCardio: "⚡ 7:00 AM: Ejercicio Funcional en Ayunas", gymTitulo: "Día 2: Hombros, Tríceps y Abdomen", gymDetalle: rutinaDia2, dietaDetalle: dietaEstandar },
+                { fecha: "Viernes 10 de Julio", notaCardio: "💃 Noche: Clase de Bachata | 🏃‍♀️ 40 Minutos Cardio Post-Gym", gymTitulo: "Día 5: Femorales, Glúteos y Pantorrillas", gymDetalle: rutinaDia5, dietaDetalle: dietaEstandar },
+                { fecha: "Sábado 11 de Julio", notaCardio: "👟 10:00 AM: Clase Especial de Funcional Full Body", gymTitulo: "No toca Gym (Enfoque en clase funcional matutina)", gymDetalle: "<p>Usa la clase oficial para cumplir tu estímulo metabólico completo.</p>", dietaDetalle: dietaEstandar },
+                { fecha: "Domingo 12 de Julio", notaCardio: "🚫 Descanso total de actividades", gymTitulo: "🛌 DESCANSO TOTAL OBLIGATORIO", gymDetalle: "<p>Permite la regeneración muscular completa de tus fibras. Cero entrenamiento.</p>", dietaDetalle: dietaEstandar }
+            ],
+            s2: [
+                { fecha: "Lunes 13 de Julio", notaCardio: "☀️ 7:00 AM en ayunas: Cardio Dance | 🏃‍♀️ 40m Cardio Post-Gym", gymTitulo: "Día 1: Cuádriceps, Glúteos y Pantorrillas", gymDetalle: rutinaDia1, dietaDetalle: dietaEstandar },
+                { fecha: "Martes 14 de Julio", notaCardio: "🚫 Sin Cardio", gymTitulo: "🧘‍♀️ Descanso Activo: Estiramiento, Yoga o Pilates", gymDetalle: "<p>Recuperación dirigida tras la paliza de cuádriceps del lunes.</p>", dietaDetalle: dietaEstandar },
+                { fecha: "Miércoles 15 de Julio", notaCardio: "🏃‍♀️ 40 Minutos de Cardio Post-Entrenamiento", gymTitulo: "Día 3: Glúteos, Abductores y Femorales", gymDetalle: rutinaDia3, dietaDetalle: dietaEstandar },
+                { fecha: "Jueves 16 de Julio", notaCardio: "⚡ Sesión Funcional (Will Power o Forma)", gymTitulo: "Día 6: Circuito Funcional Avanzado Full Body", gymDetalle: circuitoFuncional, dietaDetalle: dietaEstandar },
+                { fecha: "Viernes 17 de Julio", notaCardio: "💃 Noche: Clase de Bachata | 🏃‍♀️ 40m Cardio Post-Gym", gymTitulo: "Día 4: Espalda, Bíceps y Abdomen", gymDetalle: rutinaDia4, dietaDetalle: dietaEstandar },
+                { fecha: "Sábado 18 de Julio", notaCardio: "👠 Tarde/Noche: Clase de baile en Tacones (2 horas)", gymTitulo: "🔒 Bloqueo: No toca Pierna en Gym (Solo Tacones)", gymDetalle: "<p>Tus piernas trabajarán de forma isométrica y resistencia en la clase de baile.</p>", dietaDetalle: dietaEstandar },
+                { fecha: "Domingo 19 de Julio", notaCardio: "🏃‍♀️ 40 Minutos de Cardio Post-Entrenamiento", gymTitulo: "Día 5: Femorales, Glúteos y Pantorrillas", gymDetalle: rutinaDia5, dietaDetalle: dietaEstandar }
+            ],
+            s3: [
+                { fecha: "Lunes 20 de Julio", notaCardio: "☀️ 7:00 AM en ayunas: Cardio Dance", gymTitulo: "🧘‍♀️ Descanso Activo: Estiramiento, Yoga o Pilates", gymDetalle: "<p>Descanso entre semana controlado para liberar tensión del domingo de femorales.</p>", dietaDetalle: dietaEstandar },
+                { fecha: "Martes 21 de Julio", notaCardio: "🏃‍♀️ 40 Minutos de Cardio Post-Entrenamiento", gymTitulo: "Día 1: Cuádriceps, Glúteos y Pantorrillas", gymDetalle: rutinaDia1, dietaDetalle: dietaEstandar },
+                { fecha: "Miércoles 22 de Julio", notaCardio: "🚫 Sin Cardio", gymTitulo: "🧘‍♀️ Descanso Activo: Estiramiento, Yoga o Pilates", gymDetalle: "<p>Liberación miofascial y estiramientos estáticos post pierna.</p>", dietaDetalle: dietaEstandar },
+                { fecha: "Jueves 23 de Julio", notaCardio: "⚡ 7:00 AM: Ejercicio Funcional a las 7 AM | 🏃‍♀️ 40m Cardio Post-Gym", gymTitulo: "Día 3: Glúteos, Abductores y Femorales", gymDetalle: rutinaDia3, dietaDetalle: dietaEstandar },
+                { fecha: "Viernes 24 de Julio", notaCardio: "💃 Noche: Clase de Bachata | 🏃‍♀️ 40m Cardio Post-Gym", gymTitulo: "Día 2: Hombros, Tríceps y Abdomen", gymDetalle: rutinaDia2, dietaDetalle: dietaEstandar },
+                { fecha: "Sábado 25 de Julio", notaCardio: "👠 Tarde/Noche: Clase de baile en Tacones (2 horas)", gymTitulo: "🔒 Bloqueo: No toca Pierna en Gym (Solo Tacones)", gymDetalle: "<p>Cuidado con la fatiga del tendón de aquiles. Estira bien después de la sesión.</p>", dietaDetalle: dietaEstandar },
+                { fecha: "Domingo 26 de Julio", notaCardio: "🏃‍♀️ 40 Minutos de Cardio Post-Entrenamiento", gymTitulo: "Día 5: Femorales, Glúteos y Pantorrillas", gymDetalle: rutinaDia5, dietaDetalle: dietaEstandar }
+            ],
+            s4: [
+                { fecha: "Lunes 27 de Julio", notaCardio: "☀️ 7:00 AM en ayunas: Cardio Dance | 🏃‍♀️ 40m Cardio Post-Gym", gymTitulo: "Día 1: Cuádriceps, Glúteos y Pantorrillas", gymDetalle: rutinaDia1, dietaDetalle: dietaEstandar },
+                { fecha: "Martes 28 de Julio", notaCardio: "🚫 Sin Cardio", gymTitulo: "🧘‍♀️ Descanso Activo: Estiramiento, Yoga o Pilates", gymDetalle: "<p>Prioriza aperturas de cadera y relajación del psoas.</p>", dietaDetalle: dietaEstandar },
+                { fecha: "Miércoles 29 de Julio", notaCardio: "🏃‍♀️ 40 Minutos de Cardio Post-Entrenamiento", gymTitulo: "Día 3: Glúteos, Abductores y Femorales", gymDetalle: rutinaDia3, dietaDetalle: dietaEstandar },
+                { fecha: "Jueves 30 de Julio", notaCardio: "⚡ Sesión Funcional (Will Power o Forma) | 🏃‍♀️ 40m Cardio Post-Gym", gymTitulo: "Doble Sesión: Día 6 (Funcional) + Día 4 (Espalda/Bíceps/Abs)", gymDetalle: `<div><strong>Parte 1 (Superior):</strong> ${rutinaDia4} <br><br> <strong>Parte 2 (Funcional):</strong> ${circuitoFuncional}</div>`, dietaDetalle: dietaEstandar },
+                { fecha: "Viernes 31 de Julio", notaCardio: "💃 Noche: Clase de Bachata | 🏃‍♀️ 40m Cardio Post-Gym", gymTitulo: "Día 5: Femorales, Glúteos y Pantorrillas", gymDetalle: rutinaDia5, dietaDetalle: dietaEstandar }
+            ]
+        };
+
+        let usuarioProgreso = JSON.parse(localStorage.getItem('fenix_elite_progreso')) || {};
+
+        function renderizarDias(semanaKey) {
+            const container = document.getElementById('dias-container');
+            container.innerHTML = '';
+            const dias = baseDeDatos[semanaKey];
+
+            dias.forEach((dia, index) => {
+                const idRutina = `${semanaKey}_d${index}_rutina`;
+                const idDieta = `${semanaKey}_d${index}_dieta`;
+
+                const checkedRutina = usuarioProgreso[idRutina] ? 'checked' : '';
+                const checkedDieta = usuarioProgreso[idDieta] ? 'checked' : '';
+
+                const card = document.createElement('div');
+                card.className = "bg-white rounded-xl p-4 shadow-sm border border-pink-100 space-y-3";
+                card.innerHTML = `
+                    <div class="flex justify-between items-center border-b border-pink-50 pb-2">
+                        <span class="font-bold text-guinda text-sm tracking-tight">${dia.fecha}</span>
+                        <div class="flex gap-1.5">
+                            <label class="flex items-center gap-1 text-[10px] font-bold bg-pink-100 text-guinda px-2 py-1 rounded cursor-pointer">
+                                <input type="checkbox" id="${idRutina}" ${checkedRutina} onchange="actualizarCheck('${idRutina}')" class="accent-red-800"> Entrené
+                            </label>
+                            <label class="flex items-center gap-1 text-[10px] font-bold bg-red-900 text-white px-2 py-1 rounded cursor-pointer">
+                                <input type="checkbox" id="${idDieta}" ${checkedDieta} onchange="actualizarCheck('${idDieta}')" class="accent-pink-300"> Dieta ok
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-2 text-xs">
+                        <div class="bg-red-50 text-guinda p-2 rounded-lg font-medium text-[11px]">
+                            ⚡ <strong>Cardio/Especiales:</strong> ${dia.notaCardio}
+                        </div>
+                        
+                        <details class="bg-gray-50 rounded-lg p-2 border border-gray-100">
+                            <summary class="font-bold text-guinda cursor-pointer flex justify-between items-center">
+                                🏋️ ${dia.gymTitulo} <span class="text-[10px] text-pink-600 underline">Ver Rutina</span>
+                            </summary>
+                            <div class="mt-2 text-[11px] text-gray-600 space-y-1 bg-white p-2 rounded border border-pink-50 max-h-60 overflow-y-auto">
+                                ${dia.gymDetalle}
+                            </div>
+                        </details>
+
+                        <details class="bg-pink-50/50 rounded-lg p-2 border border-pink-100">
+                            <summary class="font-bold text-red-900 cursor-pointer flex justify-between items-center">
+                                🍎 Alimentación del Día <span class="text-[10px] text-pink-600 underline">Ver Menú</span>
+                            </summary>
+                            <div class="mt-2 text-[11px] text-gray-600 bg-white p-2 rounded border border-pink-50">
+                                ${dia.dietaDetalle}
+                            </div>
+                        </details>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+            calcularMetricas();
+        }
+
+        function actualizarCheck(id) {
+            const checkbox = document.getElementById(id);
+            usuarioProgreso[id] = checkbox.checked;
+            calcularMetricas();
+        }
+
+        function cambiarSemana() {
+            const selector = document.getElementById('semana-selector');
+            renderizarDias(selector.value);
+        }
+
+        function calcularMetricas() {
+            let totalRutinas = 0, checkRutinas = 0;
+            let totalDieta = 0, checkDieta = 0;
+
+            Object.keys(baseDeDatos).forEach(sem => {
+                baseDeDatos[sem].forEach((dia, idx) => {
+                    totalRutinas++;
+                    totalDieta++;
+                    if(usuarioProgreso[`${sem}_${idx}_rutina`]) checkRutinas++;
+                    if(usuarioProgreso[`${sem}_${idx}_dieta`]) checkDieta++;
+                });
+            });
+
+            const porcRutina = totalRutinas ? Math.round((checkRutinas / totalRutinas) * 100) : 0;
+            const porcDieta = totalDieta ? Math.round((checkDieta / totalDieta) * 100) : 0;
+            const global = Math.round((porcRutina + porcDieta) / 2);
+
+            document.getElementById('rutinas-porcentaje').innerText = `${porcRutina}%`;
+            document.getElementById('dieta-porcentaje').innerText = `${porcDieta}%`;
+            document.getElementById('barra-progreso').style.width = `${global}%`;
+        }
+
+        function guardarProgreso() {
+            localStorage.setItem('fenix_elite_progreso', JSON.stringify(usuarioProgreso));
+            alert('¡Progreso diario guardado perfectamente! ¡Sigue enfocada atleta! 🔥👑');
+        }
+
+        function resetearProgreso() {
+            if(confirm('¿Deseas reiniciar los registros de todo el mes?')) {
+                usuarioProgreso = {};
+                localStorage.removeItem('fenix_elite_progreso');
+                cambiarSemana();
+            }
+        }
+
+        window.onload = () => {
+            renderizarDias('s1');
+            lucide.createIcons();
+        }
+    </script>
+</body>
+</html>
